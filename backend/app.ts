@@ -69,7 +69,7 @@ app.use(passport.session());
 app.use(paginate.middleware(+process.env.PAGINATION_PAGE_SIZE!));
 
 /* istanbul ignore next */
-if (process.env.NODE_ENV === "test" || process.env.NODE_ENV === "development") {
+if (process.env.NODE_ENV === "test") {
   app.use("/testData", testDataRoutes);
 }
 
