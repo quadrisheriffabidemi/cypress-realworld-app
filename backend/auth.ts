@@ -43,7 +43,15 @@ router.post("/login", passport.authenticate("local"), (req: Request, res: Respon
     req.session!.cookie.expires = undefined;
   }
 
-  res.send({ user: req.user });
+  const publicUser = {
+    id: req.user.id,
+    username: req.user.username,
+    email: req.user.email,
+    firstName: req.user.firstName,
+    lastName: req.user.lastName,
+    avatar: req.user.avatar
+  };
+  res.status(200).json({ user: publicUser });
 });
 
 router.post("/logout", (req: Request, res: Response): void => {
@@ -59,7 +67,15 @@ router.get("/checkAuth", (req, res) => {
   if (!req.user) {
     res.status(401).json({ error: "User is unauthorized" });
   } else {
-    res.status(200).json({ user: req.user });
+    const publicUser = {
+      id: req.user.id,
+      username: req.user.username,
+      email: req.user.email,
+      firstName: req.user.firstName,
+      lastName: req.user.lastName,
+      avatar: req.user.avatar
+    };
+    res.status(200).json({ user: publicUser });
   }
 });
 
