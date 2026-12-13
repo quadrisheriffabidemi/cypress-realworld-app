@@ -64,8 +64,17 @@ router.get(
 
     const user = getUserById(userId);
 
+    const publicUser = {
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      avatar: user.avatar
+    };
+
     res.status(200);
-    res.json({ user });
+    res.json({ user: publicUser });
   }
 );
 
