@@ -47,10 +47,21 @@ router.post("/login", passport.authenticate("local"), (req: Request, res: Respon
 });
 
 router.post("/logout", (req: Request, res: Response): void => {
-  res.clearCookie("connect.sid");
-  req.logout(() => res.redirect("/"));
-  req.session!.destroy(function (err) {
-    res.redirect("/");
+  req.logout((err) => {
+    if (err) {
+      res.status(500).json({ error: "Failed to log out" });
+      return;
+    }
+
+    req.session!.destroy((destroyErr) => {
+      if (destroyErr) {
+        res.status(500).json({ error: "Failed to destroy session" });
+        return;
+      }
+
+      res.clearCookie("connect.sid");
+      res.status(200).json({ message: "Successfully logged out" });
+    });
   });
 });
 
