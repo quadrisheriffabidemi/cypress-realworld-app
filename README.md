@@ -140,6 +140,127 @@ yarn cypress:open
 >
 > Avoid committing the modified `cypress.config.ts` into Git since the CI environments still expect the application to be run on default ports.
 
+## Docker
+
+The application can also be run entirely with Docker. Two images are provided:
+
+- **`Dockerfile.backend`** - the Express/GraphQL API (Node.js 22 + TypeScript), listening on port `3001`.
+- **`Dockerfile.frontend`** - the React UI, built with Vite and served by nginx on port `3000`.
+
+[`docker-compose.yml`](./docker-compose.yml) builds and connects both services, publishes them on the same ports used by the local (`yarn dev`) workflow, and gives the backend a persistent named volume for the lowdb JSON database. The [`.dockerignore`](./.dockerignore) file keeps local dependencies, caches, test artifacts and Git metadata out of the build context.
+
+> 🚩 **Note**
+>
+> The browser calls the backend at `http://localhost:${VITE_BACKEND_PORT}`; this URL is compiled into the frontend bundle at build time. The backend must therefore be published on the host on the same port that is baked into the frontend. Compose does this for you. If you build and run the images manually, pass the same `VITE_BACKEND_PORT` value to both.
+
+### Prerequisites
+
+- [Docker Engine](https://docs.docker.com/engine/install/) 24 or later
+- [Docker Compose](https://docs.docker.com/compose/install/) v2 (`docker compose`)
+
+### Quick start
+
+```shell
+docker compose up --build
+```
+
+Then open:
+
+- Frontend: <http://localhost:3000>
+- Backend / health endpoint: <http://localhost:3001/>
+- GraphQL Playground: <http://localhost:3001/graphql>
+
+Log in with any user from [`data/database.json`](./data/database.json); the default password is `s3cret`.
+
+To run in the background and manage the stack:
+
+```shell
+docker compose up -d --build
+docker compose logs -f
+docker compose ps
+docker compose stop
+docker compose start
+docker compose down
+```
+
+> 🚩 **Note**
+>
+> `docker compose down -v` also removes the named volume holding the JSON database, resetting all application data to the bundled seed. Plain `docker compose down` keeps your data for the next run.
+
+### Building the images individually
+
+Backend:
+
+```shell
+docker build -f Dockerfile.backend -t rwa-backend .
+```
+
+Frontend (the backend port is compiled into the bundle, so pass it as a build argument):
+
+```shell
+docker build -f Dockerfile.frontend --build-arg VITE_BACKEND_PORT=3001 -t rwa-frontend .
+```
+
+Both base images can be overridden:
+
+```shell
+docker build -f Dockerfile.backend --build-arg NODE_IMAGE=node:22.20.0-alpine3.21 -t rwa-backend .
+docker build -f Dockerfile.frontend --build-arg NGINX_IMAGE=nginx:1.27-alpine -t rwa-frontend .
+```
+
+### Running the images without Compose
+
+```shell
+docker network create rwa-net
+docker run -d --name rwa-backend --network rwa-net \
+  -e PORT=3000 -e VITE_BACKEND_PORT=3001 -e NODE_ENV=production \
+  -p 3001:3001 -v rwa-data:/app/data rwa-backend
+docker run -d --name rwa-frontend --network rwa-net -p 3000:3000 rwa-frontend
+```
+
+### Environment configuration
+
+Compose uses the committed [`.env`](./.env) file for variable substitution and passes it to the backend container. Any value can be overridden in `docker-compose.yml`, with a `--build-arg`, or with a shell environment variable.
+
+| Variable | Used by | Default | Description |
+| --- | --- | --- | --- |
+| `PORT` | frontend, backend | `3000` | Frontend host port and the browser origin allowed by the backend CORS policy. |
+| `VITE_BACKEND_PORT` | frontend build, backend | `3001` | Host port published for the API and the port the browser calls. Compiled into the frontend at build time. |
+| `NODE_ENV` | backend | `production` | Runtime mode. |
+| `PAGINATION_PAGE_SIZE` | backend | `10` | Number of records returned per API page. |
+| `SEED_*` | backend | see `.env` | Seed data generation settings. |
+| `VITE_AUTH0*`, `VITE_OKTA*`, `VITE_AWS_COGNITO*`, `VITE_GOOGLE*` | frontend, backend | unset | Optional third-party authentication settings described above. |
+| `NODE_IMAGE` | both builds | `node:22.20.0-alpine3.21` | Node.js base image (matches `.node-version`). |
+| `NGINX_IMAGE` | frontend build | `nginx:1.27-alpine` | Static asset server image. |
+
+To change the public ports, edit `PORT` and `VITE_BACKEND_PORT` in `.env`, then rebuild:
+
+```shell
+docker compose up -d --build
+```
+
+> 🚩 **Note**
+>
+> `VITE_BACKEND_PORT` is embedded in the frontend JavaScript bundle at build time. You must rebuild the frontend image after changing it; restarting the container alone is not enough.
+
+### Health checks and data persistence
+
+- Every 30 seconds the backend health check requests `GET /` on port `3001`. The frontend waits for the backend to become healthy before it starts (`depends_on: condition: service_healthy`).
+- The frontend health check requests the nginx root on port `3000`. nginx falls back to `index.html` for unknown paths so React Router deep links work on a hard refresh.
+- `data/database.json` is stored in the named volume `rwa-data`, so transactions and other changes survive container recreation. The volume is initialized from the bundled seed data on first run.
+- Both images run their application process as a non-root user where applicable, use pinned base images, and skip the Cypress binary download and Husky hooks during `yarn install`.
+
+### Running Cypress against the containers
+
+Start the stack, then run Cypress on the host as usual:
+
+```shell
+docker compose up -d --build
+yarn cypress:run
+```
+
+The default [`cypress.config.ts`](./cypress.config.ts) uses `http://localhost:3000` and `http://localhost:3001`, which match the published container ports. If you changed the ports, update `e2e.baseUrl`, `expose.apiUrl`, and `expose.codeCoverage.url` as described in [Start Cypress](#start-cypress).
+
 ## Tests
 
 | Type      | Location                                 |
