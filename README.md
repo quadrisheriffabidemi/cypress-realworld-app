@@ -140,6 +140,58 @@ yarn cypress:open
 >
 > Avoid committing the modified `cypress.config.ts` into Git since the CI environments still expect the application to be run on default ports.
 
+## Docker Development Environment
+
+Docker provides a consistent, reproducible way to run the full stack (the Express backend API and the Vite/React frontend) without installing Node.js or Yarn on your host machine. The included Compose configuration builds separate images for the backend and frontend, mounts the source code for hot-reloading, and persists the JSON database in a local volume.
+
+### Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running on your machine
+- Docker Compose v2 or higher (verify with `docker compose version`)
+
+### Quick Start with Docker
+
+```bash
+# Start all services
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+```
+
+> 🚩 **Note**
+>
+> The first run builds the backend and frontend images and installs dependencies with Yarn Classic (version 1), so it may take a few minutes. Once the services are running, open the frontend at http://localhost:3000.
+
+### Docker Commands
+
+- `docker-compose up -d` - Start services in detached mode
+- `docker-compose up --build` - Rebuild and start services
+- `docker-compose logs -f backend` - Follow backend logs
+- `docker-compose logs -f frontend` - Follow frontend logs
+- `docker-compose down` - Stop and remove containers
+- `docker-compose down -v` - Stop and remove containers with volumes
+
+### Development Workflow
+
+- Source code is mounted for hot-reload development
+- Backend changes auto-reload via nodemon
+- Frontend changes auto-reload via Vite HMR
+- Database persists in ./data volume
+
+### Service URLs
+
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:3001
+
+### Environment Variables
+
+- `VITE_API_URL` - Backend API URL (default: http://localhost:3001)
+- `VITE_BACKEND_PORT` - Backend port (default: 3001)
+
 ## Tests
 
 | Type      | Location                                 |
