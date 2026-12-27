@@ -65,6 +65,7 @@ import {
   isCommentNotification,
 } from "../src/utils/transactionUtils";
 import { DbSchema } from "../src/models/db-schema";
+import { HttpError } from "./errors";
 
 export type TDatabase = {
   users: User[];
@@ -139,7 +140,12 @@ export const getAllByObj = (entity: keyof DbSchema, query: object) => {
 };
 
 // Search
-export const cleanSearchQuery = (query: string) => query.replace(/[^a-zA-Z0-9]/g, "");
+export const cleanSearchQuery = (query: string) => {
+  if (typeof query !== "string") {
+    throw new HttpError(422, "Invalid search query");
+  }
+  return query.replace(/[^a-zA-Z0-9]/g, "");
+};
 
 export const setupSearch = curry((items: object[], options: {}, query: string) => {
   const fuse = new Fuse(items, options);
@@ -528,6 +534,9 @@ export const createTransaction = (
 ): Transaction => {
   const sender = getUserById(userId);
   const receiver = getUserById(transactionDetails.receiverId);
+  if (!receiver) {
+    throw new HttpError(404, "Receiver not found");
+  }
   const transaction: Transaction = {
     id: shortid(),
     uuid: v4(),
@@ -577,6 +586,9 @@ const saveTransaction = (transaction: Transaction): Transaction => {
 
 export const updateTransactionById = (transactionId: string, edits: Partial<Transaction>) => {
   const transaction = getTransactionBy("id", transactionId);
+  if (!transaction) {
+    throw new HttpError(404, "Transaction not found");
+  }
   const { senderId, receiverId } = transaction;
   const sender = getUserById(senderId);
   const receiver = getUserById(receiverId);
