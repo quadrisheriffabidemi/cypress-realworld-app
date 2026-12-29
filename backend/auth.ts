@@ -43,13 +43,18 @@ router.post("/login", passport.authenticate("local"), (req: Request, res: Respon
     req.session!.cookie.expires = undefined;
   }
 
+  if (!req.user) {
+    res.status(401).json({ error: "User is unauthorized" });
+    return;
+  }
+
   const publicUser = {
     id: req.user.id,
     username: req.user.username,
     email: req.user.email,
     firstName: req.user.firstName,
     lastName: req.user.lastName,
-    avatar: req.user.avatar
+    avatar: req.user.avatar,
   };
   res.status(200).json({ user: publicUser });
 });
@@ -84,7 +89,7 @@ router.get("/checkAuth", (req, res) => {
       email: req.user.email,
       firstName: req.user.firstName,
       lastName: req.user.lastName,
-      avatar: req.user.avatar
+      avatar: req.user.avatar,
     };
     res.status(200).json({ user: publicUser });
   }
