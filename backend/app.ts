@@ -22,7 +22,14 @@ import commentRoutes from "./comment-routes";
 import notificationRoutes from "./notification-routes";
 import bankTransferRoutes from "./banktransfer-routes";
 import testDataRoutes from "./testdata-routes";
-import { checkAuth0Jwt, verifyOktaToken, checkCognitoJwt, checkGoogleJwt } from "./helpers";
+import {
+  checkAuth0Jwt,
+  verifyOktaToken,
+  checkCognitoJwt,
+  checkGoogleJwt,
+  ensureAuthenticated,
+} from "./helpers";
+import { HttpError } from "./errors";
 import resolvers from "./graphql/resolvers";
 import { frontendPort, getBackendPort } from "../src/utils/portUtils";
 
@@ -101,6 +108,7 @@ app.get("/", (req, res) => {
 app.use("/graphql", gqlPlaygroundRoutes);
 app.use(
   "/graphql",
+  ensureAuthenticated,
   graphqlHandler({
     schema: schemaWithResolvers,
     context: async (req, _args) => {
@@ -118,6 +126,11 @@ app.use("/notifications", notificationRoutes);
 app.use("/bankTransfers", bankTransferRoutes);
 
 app.use(express.static(join(__dirname, "../public")));
+
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  const status = err instanceof HttpError ? err.status : err.status || 500;
+  res.status(status).json({ error: status === 500 ? "Internal Server Error" : err.message });
+});
 
 getBackendPort().then((port) => {
   app.listen(port);

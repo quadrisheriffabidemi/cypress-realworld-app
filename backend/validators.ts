@@ -19,7 +19,7 @@ const isShortId = (value: string) => isValid(value);
 
 export const shortIdValidation = (key: string) => check(key).custom(isShortId);
 
-export const searchValidation = query("q").exists();
+export const searchValidation = query("q").exists().isString();
 
 export const userFieldsValidator = oneOf([
   check("firstName").exists(),

@@ -70,7 +70,7 @@ router.get(
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
-      avatar: user.avatar
+      avatar: user.avatar,
     };
 
     res.status(200);
